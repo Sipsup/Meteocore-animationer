@@ -1,10 +1,10 @@
 import {fetchTemperature} from './dini.js';
-import {createRenderer,localText,utcText,visibleRange} from './render.js';
+import {createRenderer,localText,utcText,visibleRange} from './render.js?v=2';
 const $=id=>document.getElementById(id),statusEl=$('status'),button=$('generate'),cancel=$('cancel'),slider=$('frame'),canvas=$('map');let data=null,render=null,index=0,timer=null,controller=null,rawProfile=null,coastData=null,ranges=new Map();
 const status=(msg,error=false)=>{statusEl.textContent=msg;statusEl.classList.toggle('error',error)};
 const ui=new Intl.NumberFormat('da-DK',{maximumFractionDigits:1});
 async function readJson(path){const r=await fetch(path);if(!r.ok)throw Error('Kunne ikke indlæse kortprofilen.');return r.json()}
-const assets=Promise.all([readJson('profile.json'),readJson('coast.json')]);
+const assets=Promise.all([readJson('profile.json?v=2'),readJson('coast.json?v=2')]);
 function currentProfile(){return {...rawProfile,temperature:$('palette').value==='detail'?rawProfile.temperature_detail:rawProfile.temperature}}
 function updateLegend(){if(!rawProfile)return;const p=currentProfile().temperature;$('legendColors').replaceChildren();$('legendLabels').replaceChildren();for(const col of p.colors){const span=document.createElement('span');span.style.backgroundColor=col;$('legendColors').append(span)}for(const b of p.boundaries.filter(v=>v%5===0)){const span=document.createElement('span');span.textContent=String(b).replace('-','−');$('legendLabels').append(span)}$('legendName').textContent='°C · '+($('palette').value==='detail'?'D+ prøve':'MeteoCore D')}
 assets.then(([p,c])=>{rawProfile=p;coastData=c;updateLegend()}).catch(()=>{});
