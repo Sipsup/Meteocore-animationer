@@ -1,3 +1,4 @@
+import {productSpec} from './products.js?v=3';
 // Minimal, bounds-checked NetCDF classic reader for the fixed-grid DMI DINI EDR response.
 // Supports CDF-1/2, fixed dimensions, primitive numeric and character attributes.
 const sizes={1:1,2:1,3:2,4:4,5:4,6:8};
@@ -21,16 +22,16 @@ export function parseClassic(buffer){
 function variable(nc,k){if(!nc.vars[k])fail('mangler '+k);return nc.vars[k]}
 const timeOrigin=s=>{if(typeof s!=='string'||!s.startsWith('hours since '))fail('ukendt tidsenhed');const t=Date.parse(s.slice(12));if(!Number.isFinite(t))fail('ugyldigt tidsnulpunkt');return t};
 const read=v=>Array.from({length:v.count},(_,i)=>v.get(i));
-export function readTemperature(buffer,requestedTimes){
-  const nc=parseClassic(buffer),proj=variable(nc,'Lambert_Conformal').attributes;
+export function readGrid(buffer,requestedTimes,product){
+  const spec=productSpec(product),nc=parseClassic(buffer),proj=variable(nc,'Lambert_Conformal').attributes;
   const standard=Array.isArray(proj.standard_parallel)?proj.standard_parallel:[proj.standard_parallel];
   if(proj.grid_mapping_name!=='lambert_conformal_conic'||!standard.length||standard.some(x=>Math.abs(x-55.5)>1e-5)||((proj.longitude_of_central_meridian%360)+360)%360!==352||proj.latitude_of_projection_origin!==55.5)fail('ukendt projektion');
   const tv=variable(nc,'time'),origin=timeOrigin(tv.attributes.units),times=read(tv).map(x=>origin+x*3600000);
   if(!times.length||times.length>25||times.length!==requestedTimes.length||times.some((x,i)=>x!==requestedTimes[i]))fail('manglende eller uventede gyldighedstider');
   const axis=k=>{const v=variable(nc,'projection_'+k+'_coordinate'),a=read(v).map(x=>x/1000);if(a.length<2||a.some((x,i)=>!Number.isFinite(x)||(i>0&&Math.abs(x-a[i-1]-2)>.0002)))fail('forventede DINI-gitter på 2 km');return a};
-  const x=axis('x'),y=axis('y'),field=variable(nc,'temperature-2m'),attr=field.attributes;
-  if(attr.units!=='K'||attr.grid_mapping!=='Lambert_Conformal'||field.dimensions.join(',')!=='time,projection_y_coordinate,projection_x_coordinate'||field.shape.join(',')!==[times.length,y.length,x.length].join(',')||attr.scale_factor!==undefined||attr.add_offset!==undefined)fail('uventet temperaturfelt/enhed');
-  const count=x.length*y.length;if(count>1000000)fail('gitteret er for stort');const frames=[];
-  for(let t=0;t<times.length;t++){const a=new Float32Array(count);let valid=0;for(let i=0;i<count;i++){const value=field.get(t*count+i);if(value===attr._FillValue||value===attr.missing_value||!Number.isFinite(value)||value<150||value>350){a[i]=NaN;continue}a[i]=value-273.15;valid++}if(valid===0)fail('tomt temperaturfelt');frames.push(a)}
-  return {x,y,times,frames};
+  const x=axis('x'),y=axis('y'),count=x.length*y.length;if(count>1000000)fail('gitteret er for stort');const fields=Object.entries(spec.fields).map(([name,unit])=>{const field=variable(nc,name),attr=field.attributes;if(attr.units!==unit||attr.grid_mapping!=='Lambert_Conformal'||field.dimensions.join(',')!=='time,projection_y_coordinate,projection_x_coordinate'||field.shape.join(',')!==[times.length,y.length,x.length].join(',')||attr.scale_factor!==undefined||attr.add_offset!==undefined)fail('uventet felt/enhed: '+name);return field});
+  const val=(field,i)=>{const a=field.attributes,v=field.get(i);if(v===a._FillValue||v===a.missing_value||!Number.isFinite(v))return NaN;return v};
+  const frames=[],vectors=product==='wind'?[]:null;for(let t=0;t<times.length;t++){const a=new Float32Array(count),u=vectors?new Float32Array(count):null,v=vectors?new Float32Array(count):null;let valid=0;for(let i=0;i<count;i++){const first=val(fields[0],t*count+i);let value=NaN;if(product==='temperature'){if(first>=150&&first<=350)value=first-273.15}else if(product==='visibility'){if(first>=0&&first<=1000000)value=first}else if(product==='pressure'){if(first>=60000&&first<=120000)value=first/100}else if(product==='wind'){const second=val(fields[1],t*count+i);if(Math.abs(first)<=150&&Math.abs(second)<=150){u[i]=first;v[i]=second;value=Math.hypot(first,second)}else{u[i]=v[i]=NaN}}a[i]=value;if(Number.isFinite(value))valid++}if(!valid)fail('tomt felt: '+spec.name);frames.push(a);if(vectors)vectors.push({u,v})}
+  return {x,y,times,frames,product,vectors};
 }
+export function readTemperature(buffer,requestedTimes){return readGrid(buffer,requestedTimes,'temperature')}
