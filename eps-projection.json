@@ -1,0 +1,26 @@
+{
+  "collection": "harmonie_dini_eps_percentiles",
+  "source": "https://opendataapi.dmi.dk/v1/forecastedr/collections/harmonie_dini_eps_percentiles?f=JSON",
+  "verified_date": "2026-12-27",
+  "metadata_sha256": "b734d35fd71ac67a88e0e605adfa471bb56ba59a466e629e5e360cd0a2049b61",
+  "native_wkt": "PROJCRS[\"DMI HARMONIE DINI lambert projection\",\n    BASEGEOGCRS[\"DMI HARMONIE DINI lambert CRS\",\n        DATUM[\"DMI HARMONIE DINI lambert datum\",\n            ELLIPSOID[\"Sphere\",6371229,0,\n                LENGTHUNIT[\"metre\",1,\n                    ID[\"EPSG\",9001]]]],\n        PRIMEM[\"Greenwich\",0,\n            ANGLEUNIT[\"degree\",0.0174532925199433,\n                ID[\"EPSG\",9122]]]],\n    CONVERSION[\"Lambert Conic Conformal (2SP)\",\n        METHOD[\"Lambert Conic Conformal (2SP)\",\n            ID[\"EPSG\",9802]],\n        PARAMETER[\"Latitude of false origin\",55.5,\n            ANGLEUNIT[\"degree\",0.0174532925199433],\n            ID[\"EPSG\",8821]],\n        PARAMETER[\"Longitude of false origin\",-8,\n            ANGLEUNIT[\"degree\",0.0174532925199433],\n            ID[\"EPSG\",8822]],\n        PARAMETER[\"Latitude of 1st standard parallel\",55.5,\n            ANGLEUNIT[\"degree\",0.0174532925199433],\n            ID[\"EPSG\",8823]],\n        PARAMETER[\"Latitude of 2nd standard parallel\",55.5,\n            ANGLEUNIT[\"degree\",0.0174532925199433],\n            ID[\"EPSG\",8824]],\n        PARAMETER[\"Easting at false origin\",0,\n            LENGTHUNIT[\"metre\",1],\n            ID[\"EPSG\",8826]],\n        PARAMETER[\"Northing at false origin\",0,\n            LENGTHUNIT[\"metre\",1],\n            ID[\"EPSG\",8827]]],\n    CS[Cartesian,2],\n        AXIS[\"(E)\",east,\n            ORDER[1],\n            LENGTHUNIT[\"Metre\",1]],\n        AXIS[\"(N)\",north,\n            ORDER[2],\n            LENGTHUNIT[\"Metre\",1]]]\n",
+  "bbox": "4.8,53,17.2,59.2",
+  "axes": {
+    "projection_x_coordinate": {
+      "length": 462,
+      "first": 728472.75,
+      "last": 1650472.75,
+      "exactly_equal_ordered": true,
+      "max_abs_difference": 0.0
+    },
+    "projection_y_coordinate": {
+      "length": 435,
+      "first": -198680.203125,
+      "last": 669319.75,
+      "exactly_equal_ordered": true,
+      "max_abs_difference": 0.0
+    }
+  },
+  "reference_eps_sha256": "02e9442872d2ab65c49fc6981371d19a675814cc945419d71db4a33c030e6770",
+  "reference_deterministic_sha256": "3dd0205f3ed3f6e69f1e03ed2b2e3adfa0e41280c1489a901bee383adc5081e1"
+}

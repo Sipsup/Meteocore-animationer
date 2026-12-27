@@ -1,19 +1,26 @@
-# MeteoCore Animationer · 0.3
+# MeteoCore Animationer · 0.4
 
-Mobil browserprototype for **temperatur i 2 m, middelvind i 10 m, sigtbarhed og lufttryk ved havniveau**, native HARMONIE DINI 2 km Lambert-gitter. Appen er statisk og kører på GitHub Pages; ingen backend, credentials, Actions til rendering, automatisk polling, eller private MeteoCore-data. Klik aktiverer ét metadataopslag og én afgrænset dataforespørgsel på 6 eller 12 timer. Kun valgte parameter hentes (vind kræver u- og v-komponent). Fejl vises uden genforsøg eller fallback til en anden model. Ingen meteorologiske mellembilleder er genereret. Projektet er en prototype og ikke et operativt produkt.
+Statisk GitHub Pages-prototype. Ingen Cloudflare, backend, credentials, rendering-workflow eller automatisk polling. Data hentes kun ved brugerklik. Tre visninger: DINI, DINI EPS og Sammenligning.
 
-- Temperatur: D+ mobilprøveskala med fast −30 til +40 °C og større kontrast ved normale plusgrader; private MeteoCore-profil er uændret. Stiplede isotermer pr. 5 °C.
-- Vind: fælles MeteoCore-profil, middelvind i m/s, Beaufort og korrekt drejede vindfaner i knob; bruger native u/v.
-- Sigt: profil C, rød strengt under 100 m, øvrige grænser fra MeteoCore, transparent farve fra 5000 m; manglende data skraveres.
-- Tryk: havniveautryk i hPa; eksisterende foreløbig rapportskala, isobarer hver 10 hPa.
-- Én signaturforklaring per kort, også ved zoom og PNG. Native gitter, fuld Natural Earth-kystgeometri og visning af temperatur-/parameterinterval i kortudsnittet. 
+## DINI
 
-## Videre udvikling
+Native 2 km Lambert-gitter. Temperatur (mobil D+, −30 til +40 °C, 5°C isotermer), vind (native u/v, m/s og vindfaner i knob), sigt (profil C; rød <100 m; transparent ≥5000 m), tryk (hPa, 10 hPa isobarer). Én metadata- og én afgrænset dataforespørgsel for 6/12 timer. Bevarer zoom, tids-slider, pause og PNG; ingen ændring i den deterministiske metode.
 
-DINI EPS: start med direkte dokumenterede P10/P50/P90 for et tidspunkt eller en eksplicit akkumulering. Ingen summering af percentiler eller sandsynlighedsudledning ved andre tærskler. Sammenlign DINI med ECMWF IFS, ICON-D2 og AIFS ved samme gyldighed og fælles parameter/enhed; eksplicit modelstart, modelopløsning og datakilde. Ingen skjult interpolation eller modelskift. Native sammenligningsgitre kræver særskilt datakilde- og kvotekontrol.
+## DINI EPS
+
+Fælles produktkontrakt: temperatur 2 m, sigtbarhed og direkte 6-timers nedbør P10/P50/P90. Vælg enkeltfraktil eller alle tre synkroniserede kort, én fælles legend. Gyldighed i dansk tid. Ingen nye opslag ved skift af fraktil. Hent ét instance-metadataopslag og én afgrænset NetCDF-forespørgsel med tre parametre; max 32 MiB, ingen retry ved 429. Nedbør vælger en kørsel med komplet seks-timersperiode. Nativ projektion via DMI collection-WKT i eps-projection.json og fast verificeret DK-referenceakse, når NetCDF mapping er udeladt. Afvis uventede enheder/akser, manglende tider og krydsende fraktiler. Små negative nedbørsværdier inden for 0,002 mm afrundes til 0; kun krydsende nedbørstripletter med alle tre efter den eksisterende negative behandling i [0, 0,002] mm sættes til nul. Ellers afvises krydsning. Separate korrektionstal, ingen ændring af rådata. Grå skravering for manglende tripletter. Ingen sandsynlighedsudledning, ingen summering af fraktiler.
+
+## Sammenligning
+
+Standard fra MeteoCore: DINI blå rombe, IFS orange cirkel, ICON-D2 grøn firkant, AIFS lilla trekant, samme punkt og dansk gyldighedsakse; starttid for hver model og timeværdier i foldbar tabel. Kort er ikke standard. Live temperatur ved punkt: én manuel forespørgsel til Open-Meteo Single Runs med fire eksplicitte modeller, én fælles UTC-modelstart (seneste 6-timers start, mindst 8 timer gammel), ingen model-fallback, nærmeste gitterpunkt, uden højdetilpasning, timeinterpolation kan forekomme. Gratis API kun privat/ikke-kommerciel brug, kræver aktivt valg. Ikke operativt produkt; faglig/kommerciel brug benytter i stedet lokalt importerede, godkendte MeteoCore JSON-data. Import understøtter temperatur, sigt, direkte 6-timers nedbør og et valgfrit matchende direkte EPS P10–P90/P50. Historisk eksempel fra station 06174, 19. december 2026 kl. 00 UTC, 24 timer, faktiske tidligere data fra Open-Meteo Single Runs, CC BY 4.0, bearbejdet i MeteoCore. Ingen livekald når eksempel eller egen fil åbnes. Grafen gemmes med kilder/modelstarter.
 
 ## Kilder
+
 - DMI Forecast EDR: https://www.dmi.dk/friedata/dokumentation/forecast-data-edr-api
-- DMI HARMONIE EDR parameterliste: https://www.dmi.dk/friedata/dokumentation/data/weather-model-harmonie-edr-api-parameter-list
-- DMI Open Data, data hentet på bestilling og bearbejdet i browseren; https://creativecommons.org/licenses/by/4.0/
+- DMI EPS-parametre: https://www.dmi.dk/friedata/dokumentation/data/weather-model-harmonie-edr-api-parameter-list
+- DMI EPS native WKT: https://opendataapi.dmi.dk/v1/forecastedr/collections/harmonie_dini_eps_percentiles?f=JSON
+- Open-Meteo Single Runs: https://open-meteo.com/en/docs/single-runs-api · vilkår https://open-meteo.com/en/terms
+- Vejrdata CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
 - Natural Earth 1:10m Admin 0: https://www.naturalearthdata.com/ (public domain).
+
+Offline tests: `node test-data.mjs` (ingen netværk). Valgfri lokale faktiske testfiler fra udviklingssagen kan tilføjes som argumenter.

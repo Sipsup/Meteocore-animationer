@@ -1,0 +1,10 @@
+{
+  "collection": "harmonie_dini_eps_percentiles",
+  "percentiles": [10, 50, 90],
+  "products": {
+    "temperature": {"parameter": "temperature-2m", "source_units": ["K"], "unit": "°C", "interval_hours": 0, "conversion": "kelvin_to_celsius", "title": "Temperatur i 2 m"},
+    "visibility": {"parameter": "visibility", "source_units": ["m"], "unit": "m", "interval_hours": 0, "conversion": "identity_nonnegative", "title": "Sigtbarhed"},
+    "precipitation6h": {"parameter": "total-precipitation-6h", "source_units": ["Kg * m**-2", "kg m**-2", "kg/m2"], "unit": "mm", "interval_hours": 6, "conversion": "water_equivalent_mm", "negative_roundoff_mm": 0.002, "title": "Nedbør de seneste 6 timer"}
+  },
+  "source": "https://www.dmi.dk/friedata/dokumentation/data/weather-model-harmonie-edr-api-parameter-list"
+}

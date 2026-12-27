@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import {normalizedTriplet, readEPS,epsRequest} from './eps.js';
+import {normalizeCase,comparisonURL,comparisonWindow,parseComparison} from './compare.js';
+const json=p=>JSON.parse(fs.readFileSync(new URL(p,import.meta.url)));
+const contract=json('./eps-products.json'),evidence=json('./eps-projection.json');
+const rain=contract.products.precipitation6h;
+assert.deepEqual(normalizedTriplet([0,1.9073486328125e-6,0],'precipitation6h',rain),{values:[0,0,0],negatives:0,crossings:1});
+assert.deepEqual(normalizedTriplet([-.001,0,1],'precipitation6h',rain),{values:[0,0,1],negatives:1,crossings:0});
+assert.throws(()=>normalizedTriplet([0,.003,0],'precipitation6h',rain));
+assert.throws(()=>normalizedTriplet([0,.001,0],'visibility',contract.products.visibility));
+assert.equal(normalizedTriplet([0,.0001,.001],'precipitation6h',rain).values[1],.0001);
+const case0=json('./comparison-example.json');const d=normalizeCase(case0);
+assert.equal(d.times.length,24);assert.equal(d.values.DINI[0],3.8);
+const gap=structuredClone(case0);gap.forecasts.IFS[4]=null;assert.equal(normalizeCase(gap).values.IFS[4],null);
+const bad=structuredClone(case0);bad.forecasts.AIFS=[];assert.throws(()=>normalizeCase(bad));
+const now=Date.UTC(2026,11,27,16,40),w=comparisonWindow(now,24);
+assert.equal(w.run,Date.UTC(2026,11,27,6));assert.equal(w.times[0],Date.UTC(2026,11,27,17));assert.ok(comparisonURL(55.3955,12.149,w.run).includes('ecmwf_aifs025_single'));
+const t=w.times.slice(0,7);assert.throws(()=>epsRequest('2026-12-27T120000Z',t,'precipitation6h',contract));
+assert.ok(epsRequest('2026-12-27T110000Z',t,'precipitation6h',contract).includes('total-precipitation-6h-90percentile'));
+// Optional actual archived files, provided locally; no test fetches weather data.
+if(process.argv[2]){const root=process.argv[2],times=[17,18,19].map(h=>Date.UTC(2026,11,27,h));for(const p of ['visibility','temperature','precipitation6h']){
+ const b=fs.readFileSync(root+'/'+p+'.nc');const d=readEPS(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength),times,p,contract,evidence);
+ assert.equal(d.missing,205023);assert.equal(d.crossings,p==='precipitation6h'?2572:0);assert.equal(d.negatives,p==='precipitation6h'?44028:0);
+}}
+if(process.argv[3]){const raw=JSON.parse(fs.readFileSync(process.argv[3]));const d=parseComparison(raw,55.3955,12.149,w.run,w.times);assert.equal(d.times.length,25);assert.equal(Object.keys(d.values).length,4)}
+console.log('PASS model comparison, EPS quality gates and optional real fixtures');
