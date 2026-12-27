@@ -1,11 +1,11 @@
-import {fetchEPS,createEPSRenderer} from './eps.js?v=4';
-import {fetchComparison,normalizeCase,renderComparison,fillComparisonTable,comparisonWindow} from './compare.js?v=4';
-import {localText,utcText} from './render.js?v=4';
+import {fetchEPS,createEPSRenderer} from './eps.js?v=5';
+import {fetchComparison,normalizeCase,renderComparison,fillComparisonTable,comparisonWindow} from './compare.js?v=5';
+import {localText,utcText} from './render.js?v=5';
 const $=id=>document.getElementById(id),pick=name=>document.querySelector('input[name="'+name+'"]:checked').value;
 const views={dini:$('diniView'),eps:$('epsView'),compare:$('compareView')};
 function status(id,msg,error=false){$(id).textContent=msg;$(id).classList.toggle('error',error)}
 for(const btn of document.querySelectorAll('.mode'))btn.addEventListener('click',()=>{Object.entries(views).forEach(([name,view])=>view.hidden=name!==btn.dataset.view);document.querySelectorAll('.mode').forEach(b=>{b.classList.toggle('active',b===btn);b.setAttribute('aria-pressed',String(b===btn))});stopEPS();window.dispatchEvent(new Event('meteocore:mode'))});
-async function asset(path){const r=await fetch(path+'?v=4');if(!r.ok)throw Error('Kunne ikke indlæse MeteoCore-profil.');return r.json()}
+async function asset(path){const r=await fetch(path+'?v=5');if(!r.ok)throw Error('Kunne ikke indlæse MeteoCore-profil.');return r.json()}
 let assets=null;
 function epsAssets(){if(!assets){assets=Promise.all(['profile.json','coast.json','eps-products.json','eps-projection.json'].map(asset));assets.catch(()=>{assets=null})}return assets}
 let eps=null,renderer=null,index=0,timer=null,epsController=null;
@@ -27,8 +27,8 @@ async function liveCompare(){
  if(compareController)return;
  if(!$('personalUse').checked){status('compareStatus','Bekræft privat/ikke-kommerciel brug, eller åbn egne godkendte data.',true);return}
  const [lat,lon]=$('comparePlace').value==='custom'?[Number($('compareLat').value),Number($('compareLon').value)]:$('comparePlace').value.split(',').map(Number);
- compareController=new AbortController();const timeout=setTimeout(()=>compareController?.abort('timeout'),90000),now=Date.now(),hours=Number(pick('compareduration'));$('compareGenerate').disabled=true;$('compareExample').disabled=true;$('compareFile').disabled=true;$('compareCancel').hidden=false;
- try{status('compareStatus','Henter fire modeller fra fælles kørsel '+utcText(comparisonWindow(now,hours).run)+'…');const d=await fetchComparison(lat,lon,hours,compareController.signal,now);if(compareController.signal.aborted)throw Error('Afbrudt');showComparison(d);status('compareStatus',d.times.length+' fælles gyldigheder · aktuel sammenligning')}
+ compareController=new AbortController();const timeout=setTimeout(()=>compareController?.abort('timeout'),90000),now=Date.now(),hours=Number(pick('compareduration')),product=pick('compareproduct');$('compareGenerate').disabled=true;$('compareExample').disabled=true;$('compareFile').disabled=true;$('compareCancel').hidden=false;
+ try{status('compareStatus','Henter fire modeller fra fælles kørsel '+utcText(comparisonWindow(now,hours).run)+'…');const d=await fetchComparison(lat,lon,hours,compareController.signal,now,product);if(compareController.signal.aborted)throw Error('Afbrudt');showComparison(d);status('compareStatus',d.times.length+' fælles gyldigheder · '+d.spec.label)}
  catch(e){status('compareStatus',compareController.signal.aborted?'Hentning afbrudt.':e.message+(compare?' Seneste graf bevares.':''),true)}
  finally{clearTimeout(timeout);compareController=null;$('compareGenerate').disabled=false;$('compareExample').disabled=false;$('compareFile').disabled=false;$('compareCancel').hidden=true}
 }

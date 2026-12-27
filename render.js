@@ -1,4 +1,4 @@
-import {productSpec} from './products.js?v=4';
+import {productSpec} from './products.js?v=5';
 // Same spherical Lambert geometry and native 2 km raster as MeteoCore 0.7.
 const RAD=Math.PI/180,PHI=55.5*RAD,N=Math.sin(PHI),R=6371.229/Math.tan(PHI); // R = radius / tan(standard parallel)
 const ANGLE=19*RAD*N,C=Math.cos(ANGLE),S=Math.sin(ANGLE);

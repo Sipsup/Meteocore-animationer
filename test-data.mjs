@@ -25,3 +25,21 @@ if(process.argv[2]){const root=process.argv[2],times=[17,18,19].map(h=>Date.UTC(
 }}
 if(process.argv[3]){const raw=JSON.parse(fs.readFileSync(process.argv[3]));const d=parseComparison(raw,55.3955,12.149,w.run,w.times);assert.equal(d.times.length,25);assert.equal(Object.keys(d.values).length,4)}
 console.log('PASS model comparison, EPS quality gates and optional real fixtures');
+const {COMPARISON_PRODUCTS}=await import('./comparison-products.js');
+for(const kind of ['wind','pressure','dewpoint','humidity','cloudcover','precipitation6h']){
+ const spec=COMPARISON_PRODUCTS[kind],value=kind==='pressure'?1004:kind==='dewpoint'?-2:kind==='humidity'||kind==='cloudcover'?50:2;
+ const c=structuredClone(case0);c.product=kind;c.forecasts=Object.fromEntries(Object.keys(c.forecasts).map(m=>[m,Array(24).fill(value)]));
+ if(kind==='precipitation6h')c.model_runs=Object.fromEntries(Object.keys(c.model_runs).map(m=>[m,'2026-12-18T18:00:00Z']));
+ assert.equal(normalizeCase(c).unit,spec.unit);
+ assert.ok(comparisonURL(55.3955,12.149,w.run,kind).includes(spec.api_field));
+}
+assert.throws(()=>comparisonURL(55.3955,12.149,w.run,'visibility'));
+if(process.argv[4]){
+ const raw=JSON.parse(fs.readFileSync(process.argv[4])),times=Array.from({length:25},(_,i)=>Date.UTC(2026,11,27,18)+i*3600000);
+ for(const p of ['wind','pressure','precipitation6h','dewpoint','humidity','cloudcover']){
+  const d=parseComparison(raw,55.3955,12.149,w.run,times,p);
+  for(const a of Object.values(d.values))assert.equal(a.filter(Number.isFinite).length,25);
+  if(p==='precipitation6h'){const a=raw.hourly.precipitation_dmi_harmonie_arome_europe;assert.equal(d.values.DINI[0],a.slice(7,13).reduce((s,z)=>s+z,0));const broken=structuredClone(raw);broken.hourly.precipitation_dmi_harmonie_arome_europe[8]=null;assert.equal(parseComparison(broken,55.3955,12.149,w.run,times,p).values.DINI[0],null)}
+ }
+}
+console.log('PASS new product contract, all six products and optional real multi-parameter response');

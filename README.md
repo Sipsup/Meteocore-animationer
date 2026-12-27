@@ -1,4 +1,4 @@
-# MeteoCore Animationer · 0.4
+# MeteoCore Animationer · 0.5
 
 Statisk GitHub Pages-prototype. Ingen Cloudflare, backend, credentials, rendering-workflow eller automatisk polling. Data hentes kun ved brugerklik. Tre visninger: DINI, DINI EPS og Sammenligning.
 
@@ -12,7 +12,7 @@ Fælles produktkontrakt: temperatur 2 m, sigtbarhed og direkte 6-timers nedbør 
 
 ## Sammenligning
 
-Standard fra MeteoCore: DINI blå rombe, IFS orange cirkel, ICON-D2 grøn firkant, AIFS lilla trekant, samme punkt og dansk gyldighedsakse; starttid for hver model og timeværdier i foldbar tabel. Kort er ikke standard. Live temperatur ved punkt: én manuel forespørgsel til Open-Meteo Single Runs med fire eksplicitte modeller, én fælles UTC-modelstart (seneste 6-timers start, mindst 8 timer gammel), ingen model-fallback, nærmeste gitterpunkt, uden højdetilpasning, timeinterpolation kan forekomme. Gratis API kun privat/ikke-kommerciel brug, kræver aktivt valg. Ikke operativt produkt; faglig/kommerciel brug benytter i stedet lokalt importerede, godkendte MeteoCore JSON-data. Import understøtter temperatur, sigt, direkte 6-timers nedbør og et valgfrit matchende direkte EPS P10–P90/P50. Historisk eksempel fra station 06174, 19. december 2026 kl. 00 UTC, 24 timer, faktiske tidligere data fra Open-Meteo Single Runs, CC BY 4.0, bearbejdet i MeteoCore. Ingen livekald når eksempel eller egen fil åbnes. Grafen gemmes med kilder/modelstarter.
+Standard fra MeteoCore: DINI blå rombe, IFS orange cirkel, ICON-D2 grøn firkant, AIFS lilla trekant, samme punkt og dansk gyldighedsakse; starttid for hver model og timeværdier i foldbar tabel. Kort er ikke standard. Live temperatur, middelvind i 10 m, havniveautryk, 6-timers nedbør, dugpunkt, relativ fugtighed og samlet skydække ved punkt: én manuel forespørgsel til Open-Meteo Single Runs med fire eksplicitte modeller, én fælles UTC-modelstart (seneste 6-timers start, mindst 8 timer gammel), ingen model-fallback, nærmeste gitterpunkt, uden højdetilpasning, timeinterpolation kan forekomme. Gratis API kun privat/ikke-kommerciel brug, kræver aktivt valg. Ikke operativt produkt; faglig/kommerciel brug benytter i stedet lokalt importerede, godkendte MeteoCore JSON-data. Import understøtter alle disse parametre samt sigt, og et valgfrit matchende direkte EPS P10–P90/P50 for de tre eksisterende EPS-produkter. 6-timers modelnedbør summerer netop seks foregående hele timeintervaller pr. model, ingen EPS-sum eller udfyldning af mangler. Open-Meteos timeværdier kan være interpolerede/fordelte, især AIFS. Sigt tilbydes ikke live, da ICON-D2 og AIFS manglede feltet ved faktisk test 27/12. Tryk bruger dataområdet, fugt/skydække fast 0–100 %. Historisk eksempel fra station 06174, 19. december 2026 kl. 00 UTC, 24 timer, faktiske tidligere data fra Open-Meteo Single Runs, CC BY 4.0, bearbejdet i MeteoCore. Ingen livekald når eksempel eller egen fil åbnes. Grafen gemmes med kilder/modelstarter.
 
 ## Kilder
 

@@ -1,11 +1,11 @@
-import {fetchGrid} from './dini.js?v=4';
-import {productSpec} from './products.js?v=4';
-import {createRenderer,localText,utcText,visibleRange} from './render.js?v=4';
+import {fetchGrid} from './dini.js?v=5';
+import {productSpec} from './products.js?v=5';
+import {createRenderer,localText,utcText,visibleRange} from './render.js?v=5';
 const $=id=>document.getElementById(id),statusEl=$('status'),button=$('generate'),cancel=$('cancel'),slider=$('frame'),canvas=$('map');let data=null,render=null,index=0,timer=null,controller=null,ranges=new Map();
 const status=(msg,error=false)=>{statusEl.textContent=msg;statusEl.classList.toggle('error',error)};
 const ui=new Intl.NumberFormat('da-DK',{maximumFractionDigits:1});
 async function readJson(path){const r=await fetch(path);if(!r.ok)throw Error('Kunne ikke indlæse kortprofilen.');return r.json()}
-const assets=Promise.all([readJson('profile.json?v=4'),readJson('coast.json?v=4')]);assets.catch(()=>{});
+const assets=Promise.all([readJson('profile.json?v=5'),readJson('coast.json?v=5')]);assets.catch(()=>{});
 const chosen=()=>document.querySelector('input[name=product]:checked').value;
 function updateSelection(){const name=productSpec(chosen()).name;button.textContent='Generér '+name.toLowerCase()+'animation';if(data&&data.product!==chosen())status('Viser fortsat '+productSpec(data.product).name.toLowerCase()+'. Tryk Generér for at hente '+name.toLowerCase()+'.')}
 function stop(){if(timer!==null){clearTimeout(timer);timer=null}$('play').textContent='Afspil';$('play').setAttribute('aria-label','Afspil animation')}

@@ -1,4 +1,4 @@
-import {productSpec} from './products.js?v=4';
+import {productSpec} from './products.js?v=5';
 // Minimal, bounds-checked NetCDF classic reader for the fixed-grid DMI DINI EDR response.
 // Supports CDF-1/2, fixed dimensions, primitive numeric and character attributes.
 const sizes={1:1,2:1,3:2,4:4,5:4,6:8};

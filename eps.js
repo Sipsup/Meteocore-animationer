@@ -1,6 +1,6 @@
-import {parseClassic} from './netcdf.js?v=4';
-import {parseInstanceId,HOUR} from './dini.js?v=4';
-import {createRenderer,localText,utcText} from './render.js?v=4';
+import {parseClassic} from './netcdf.js?v=5';
+import {parseInstanceId,HOUR} from './dini.js?v=5';
+import {createRenderer,localText,utcText} from './render.js?v=5';
 const BASE='https://opendataapi.dmi.dk/v1/forecastedr/collections/harmonie_dini_eps_percentiles';
 const BBOX='4.8,53,17.2,59.2',P=[10,50,90],MAX=32*1024*1024;
 const invalid=msg=>{throw Error('DINI EPS: '+msg)};
