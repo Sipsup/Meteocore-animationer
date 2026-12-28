@@ -1,4 +1,4 @@
-# MeteoCore Animationer · 0.5
+# MeteoCore Animationer · 0.6
 
 Statisk GitHub Pages-prototype. Ingen Cloudflare, backend, credentials, rendering-workflow eller automatisk polling. Data hentes kun ved brugerklik. Tre visninger: DINI, DINI EPS og Sammenligning.
 
@@ -24,3 +24,7 @@ Standard fra MeteoCore: DINI blå rombe, IFS orange cirkel, ICON-D2 grøn firkan
 - Natural Earth 1:10m Admin 0: https://www.naturalearthdata.com/ (public domain).
 
 Offline tests: `node test-data.mjs` (ingen netværk). Valgfri lokale faktiske testfiler fra udviklingssagen kan tilføjes som argumenter.
+
+## Nyt i 0.6
+
+Import af punktdatamotorens case.json (MeteoCore PR8): fuldt eller delvist manglende modeller kan kun vises med konsistent eksplicit availability-status, gyldigheder, antal og årsag. Ukendt modelstart vises som ukendt. DINI-referencens eventuelle fravær markeres. Mindst én model skal have data. Eksisterende firemodel-filer og privat live-API bevarer deres gamle kontrol. Native markører og isolerede EPS-tripletter vises uden interpolation. Ingen nye eksterne forespørgsler.

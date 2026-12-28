@@ -1,5 +1,5 @@
 import {fetchEPS,createEPSRenderer} from './eps.js?v=5';
-import {fetchComparison,normalizeCase,renderComparison,fillComparisonTable,comparisonWindow} from './compare.js?v=5';
+import {fetchComparison,normalizeCase,renderComparison,fillComparisonTable,comparisonWindow,coverageNote} from './compare.js?v=6';
 import {localText,utcText} from './render.js?v=5';
 const $=id=>document.getElementById(id),pick=name=>document.querySelector('input[name="'+name+'"]:checked').value;
 const views={dini:$('diniView'),eps:$('epsView'),compare:$('compareView')};
@@ -22,7 +22,7 @@ function zoom(canvas){$('zoomMap').src=canvas.toDataURL('image/png');$('zoomMap'
 $('epsSave').addEventListener('click',()=>{if(eps)save($('epsMap'),'DINI-EPS-'+eps.product+'-'+pick('epschoice'))});$('epsZoom').addEventListener('click',()=>{if(eps){stopEPS();zoom($('epsMap'))}});
 let compare=null,compareController=null;
 $('comparePlace').addEventListener('change',()=>{$('customCoordinates').hidden=$('comparePlace').value!=='custom'});
-function showComparison(d){compare=d;renderComparison($('compareMap'),d);$('compareMap').setAttribute('aria-label',d.title+' · fælles tidsakse');fillComparisonTable($('compareTable'),$('modelLegend'),d);$('compareSubtitle').textContent=d.subtitle;$('compareSource').textContent=d.source+(d.eps?' · '+d.eps.source:'');$('compareEmpty').hidden=true;$('compareResult').hidden=false}
+function showComparison(d){compare=d;renderComparison($('compareMap'),d);$('compareMap').setAttribute('aria-label',d.title+' · fælles tidsakse');fillComparisonTable($('compareTable'),$('modelLegend'),d);$('compareSubtitle').textContent=d.subtitle;$('compareSource').textContent=d.source+(d.eps?' · '+d.eps.source:'')+(coverageNote(d)?' · Dækning: '+coverageNote(d):'');$('compareEmpty').hidden=true;$('compareResult').hidden=false}
 async function liveCompare(){
  if(compareController)return;
  if(!$('personalUse').checked){status('compareStatus','Bekræft privat/ikke-kommerciel brug, eller åbn egne godkendte data.',true);return}

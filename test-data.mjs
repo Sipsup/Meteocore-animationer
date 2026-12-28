@@ -43,3 +43,31 @@ if(process.argv[4]){
  }
 }
 console.log('PASS new product contract, all six products and optional real multi-parameter response');
+const partial=structuredClone(case0);
+partial.forecasts.AIFS=Array(24).fill(null);partial.model_runs.AIFS=null;
+const cover=c=>Object.fromEntries(Object.entries(c.forecasts).map(([m,a])=>{const missing_times=c.times.filter((t,i)=>a[i]===null);return [m,{state:missing_times.length===a.length?'missing':missing_times.length?'partial':'complete',n:a.length-missing_times.length,expected_n:a.length,missing_times,reason:missing_times.length?'Test fixture: not available':''}]}));
+assert.throws(()=>normalizeCase(partial));
+partial.availability=cover(partial);
+const p=normalizeCase(partial);
+assert.equal(p.runs.AIFS,null);assert.equal(p.availability.AIFS.state,'missing');assert.equal(p.values.AIFS.every(v=>v===null),true);
+assert.equal(p.values.DINI[0],3.8);
+for(const corrupt of [
+ c=>c.availability.AIFS.n=1,
+ c=>c.availability.AIFS.missing_times.pop(),
+ c=>c.availability.AIFS.reason='',
+ c=>c.model_runs.IFS=null,
+ c=>c.metadata={reference_available:false}
+]){const c=structuredClone(partial);corrupt(c);assert.throws(()=>normalizeCase(c))}
+const noReference=structuredClone(partial);noReference.forecasts.DINI=Array(24).fill(null);noReference.model_runs.DINI=null;noReference.availability=cover(noReference);noReference.metadata={reference_available:false};
+assert.equal(normalizeCase(noReference).availability.DINI.n,0);
+const allMissing=structuredClone(noReference);for(const m of Object.keys(allMissing.forecasts)){allMissing.forecasts[m]=Array(24).fill(null);allMissing.model_runs[m]=null}allMissing.availability=cover(allMissing);assert.throws(()=>normalizeCase(allMissing));
+const sparse=structuredClone(case0);sparse.times=Array.from({length:49},(_,i)=>new Date(Date.UTC(2026,11,19,1+i)).toISOString());sparse.forecasts=Object.fromEntries(Object.keys(sparse.forecasts).map(m=>[m,Array.from({length:49},(_,i)=>m==='AIFS'&&(i+1)%6!==0?null:3)]));sparse.availability=cover(sparse);sparse.eps={run:'2026-12-19T00:00:00Z',source:'Constructed test fixture',values:sparse.times.map((t,i)=>i===5||i===11?[1,2,4]:[null,null,null])};
+const sparseResult=normalizeCase(sparse);assert.equal(sparseResult.availability.AIFS.n,8);assert.equal(sparseResult.eps.values.filter(Boolean).length,2);
+const {renderComparison}=await import('./compare.js');
+const strokes=[],texts=[];let path=[];const ctx=new Proxy({beginPath(){path=[]},moveTo(x,y){path.push(['M',x,y])},lineTo(x,y){path.push(['L',x,y])},stroke(){strokes.push({color:this.strokeStyle,path:path.slice()})},fillText(t){texts.push(t)},measureText(t){return {width:t.length*7}}},{get(o,k){return o[k]??(()=>{})}});
+renderComparison({getContext(){return ctx}},sparseResult);
+assert.equal(strokes.filter(s=>s.color==='#316b9e'&&s.path.length===8).length,2); // isolated EPS range + 3 ticks each
+assert.ok(texts.some(t=>t.includes('AIFS')&&t.includes('delvis')));
+renderComparison({getContext(){return ctx}},normalizeCase(noReference));assert.ok(texts.some(t=>t.includes('DINI-reference mangler')));
+if(process.argv[5]){const real=normalizeCase(JSON.parse(fs.readFileSync(process.argv[5])));assert.deepEqual(real.values.DINI,[160,120,160,1420,1660,2420]);assert.deepEqual(real.values.IFS,[160,100,100,200,160,100]);assert.equal(real.runs.AIFS,null)}
+console.log('PASS v0.6 explicit coverage, legacy rejection, missing reference, sparse marks, isolated EPS and optional PR8 real archive');
