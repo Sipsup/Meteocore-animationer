@@ -3,7 +3,7 @@ import {MODELS as ALL_MODELS} from './compare.js?v=6';
 const MODELS=ALL_MODELS.filter(m=>['DINI','IFS'].includes(m.id));
 const H=3600000, zone='Europe/Copenhagen';
 import {DK_POINTS} from './dk-points.js?v=8';
-import {nationalPeriod} from './national-week.js?v=8';
+import {nationalPeriod} from './national-week.js?v=9';
 import {daylight} from './daylight.js?v=8';
 const koegePoints=[[55.458,12.182],[55.638,12.182],[55.278,12.182],[55.458,12.498],[55.458,11.866]];
 const pointsFor=scope=>scope==='dk'?DK_POINTS.map(p=>[p.lat,p.lon]):koegePoints;
@@ -23,9 +23,9 @@ export function weekWindow(now=Date.now(),scope='koege'){
  const days=Array.from({length:7},(_,i)=>{const date=addDay(first,i);return {date,start:localHour(date,6),evening:localHour(date,18),end:localHour(addDay(date,1),6)}});
  return {run,scope,days,hours:(days[6].end-run)/H+1};
 }
-export function weekURL(window){
+export function weekURL(window,models=MODELS){
  const points=pointsFor(window.scope);
- const p=new URLSearchParams({latitude:points.map(p=>p[0]).join(','),longitude:points.map(p=>p[1]).join(','),elevation:points.map(()=> 'nan').join(','),cell_selection:window.scope==='dk'?'land':'nearest',timezone:'UTC',wind_speed_unit:'ms',hourly:Object.keys(fields).join(','),models:MODELS.map(m=>m.api).join(','),run:new Date(window.run).toISOString().slice(0,16),forecast_hours:String(window.hours)});
+ const p=new URLSearchParams({latitude:points.map(p=>p[0]).join(','),longitude:points.map(p=>p[1]).join(','),elevation:points.map(()=> 'nan').join(','),cell_selection:window.scope==='dk'?'land':'nearest',timezone:'UTC',wind_speed_unit:'ms',hourly:Object.keys(fields).join(','),models:models.map(m=>m.api).join(','),run:new Date(window.run).toISOString().slice(0,16),forecast_hours:String(window.hours)});
  return 'https://single-runs-api.open-meteo.com/v1/forecast?'+p;
 }
 const finite=Number.isFinite;
@@ -33,14 +33,14 @@ const median=a=>{const v=a.filter(finite).sort((a,b)=>a-b);return v.length?(v[Ma
 const sum=a=>a.reduce((s,n)=>s+n,0);
 const indices=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
 const all=(a,ix)=>ix.every(i=>finite(a[i]));
-function normalize(raw,win){
+function normalize(raw,win,models=MODELS){
  const points=pointsFor(win.scope);
  if(!Array.isArray(raw)||raw.length!==points.length)throw Error('Uventet antal modelpunkter.');
  return raw.map((r,j)=>{
   const t=r?.hourly?.time;
   if(r.utc_offset_seconds!==0||!finite(r.latitude)||!finite(r.longitude)||Math.hypot((r.latitude-points[j][0])*111,(r.longitude-points[j][1])*64)>25||!Array.isArray(t)||t.length!==win.hours||t.some((v,i)=>Date.parse(v+'Z')!==win.run+i*H))throw Error('Uventet punkt, modelstart eller tidsakse.');
-  return Object.fromEntries(MODELS.map(m=>[m.id,Object.fromEntries(Object.entries(fields).map(([f,[unit,min,max]])=>{
-   const k=f+'_'+m.api,a=r.hourly[k];
+  return Object.fromEntries(models.map(m=>[m.id,Object.fromEntries(Object.entries(fields).map(([f,[unit,min,max]])=>{
+   const suffixed=f+'_'+m.api,k=models.length===1&&!Object.hasOwn(r.hourly,suffixed)?f:suffixed,a=r.hourly[k];
    if(!Array.isArray(a)||a.length!==t.length)throw Error('Manglende tidsserie: '+m.id+' '+f);
    if(r.hourly_units?.[k]!==unit&&!(r.hourly_units?.[k]==='undefined'&&a.every(v=>v===null)))throw Error('Uventet enhed: '+m.id+' '+f);
    if(a.some(v=>v!==null&&(!finite(v)||v<min||v>max)))throw Error('Ugyldig værdi: '+m.id+' '+f);
@@ -51,7 +51,7 @@ function normalize(raw,win){
 const deg=Math.PI/180;
 function period(data,win,start,end,isNight=false){
  const ix=indices((start-win.run)/H,(end-win.run)/H),acc=ix.slice(1),point=data[0];
- const complete=MODELS.filter(m=>{const r=point[m.id];return ['temperature_2m','cloud_cover','wind_speed_10m','wind_direction_10m'].every(k=>all(r[k],ix))&&['precipitation','showers','snowfall','weather_code'].every(k=>all(r[k],acc))}).map(m=>m.id).slice(0,1);
+ const complete=MODELS.filter(m=>{const r=point[m.id];return r&&['temperature_2m','cloud_cover','wind_speed_10m','wind_direction_10m'].every(k=>all(r[k],ix))&&['precipitation','showers','snowfall','weather_code'].every(k=>all(r[k],acc))}).map(m=>m.id).slice(0,1);
  if(!complete.length)return {models:[],curve:[],summary:'Utilstrækkelige modeldata',icon:'missing'};
  const vals=(k,i)=>complete.map(m=>point[m][k][i]);
  const curve=ix.map(i=>{const v=vals('temperature_2m',i);return {t:win.run+i*H,min:Math.min(...v),max:Math.max(...v),mid:median(v)}});
@@ -80,17 +80,42 @@ function period(data,win,start,end,isNight=false){
  const gust=median(gustModels.map(m=>Math.max(...acc.map(i=>point[m].wind_gusts_10m[i]))));
  return {models:complete,areaModels,gustModels,curve,low:Math.min(...curve.map(x=>x.mid)),high:Math.max(...curve.map(x=>x.mid)),wind:median(ix.map(i=>median(vals('wind_speed_10m',i)))),direction,gust,icon,summary:sky+' og '+precip+'.',showerModels};
 }
-export function parseWeek(raw,win){
- const data=normalize(raw,win);
+export function parseWeek(raw,win,models=MODELS,{allowEmpty=false}={}){
+ const data=normalize(raw,win,models);
  const summarize=win.scope==='dk'?nationalPeriod:period;
- const days=win.days.map(d=>({...d,day:summarize(data,win,d.start,d.evening),night:summarize(data,win,d.evening,d.end,true)}));
- if(days.every(d=>!d.day.models.length&&!d.night.models.length))throw Error('Ingen komplette prognoseperioder i den valgte kørsel.');
+ const per=(start,end,night=false)=>{const p=summarize(data,win,start,end,night);return {...p,run:p.models.length?win.run:null}};
+ const days=win.days.map(d=>({...d,day:per(d.start,d.evening),night:per(d.evening,d.end,true)}));
+ if(!allowEmpty&&days.every(d=>!d.day.models.length&&!d.night.models.length))throw Error('Ingen komplette prognoseperioder i den valgte kørsel.');
  return {run:win.run,scope:win.scope,days};
 }
-export async function fetchWeek(signal,now=Date.now(),scope='koege'){
- const win=weekWindow(now,scope),r=await fetch(weekURL(win),{signal,credentials:'omit',cache:'no-store'});
+// The 06/18 IFS runs are limited; retain complete newer periods, only replace missing ones with the preceding 00/12 IFS.
+const needsFallback=d=>d.days.some(x=>!x.day.models.length||!x.night.models.length);
+export function fallbackWindow(win){
+ const hour=new Date(win.run).getUTCHours();
+ if(hour!==6&&hour!==18)return null;
+ const run=win.run-6*H;
+ return {...win,run,hours:(win.days[6].end-run)/H+1};
+}
+export function mergeFallback(primary,older){
+ if(primary.scope!==older.scope||primary.days.length!==older.days.length||older.run!==primary.run-6*H||older.days.some((d,i)=>d.date!==primary.days[i].date||d.start!==primary.days[i].start||d.end!==primary.days[i].end))throw Error('Uoverensstemmende reserveudsigt.');
+ const pick=(a,b)=>a.models.length?a:b.models.length?b:a;
+ return {...primary,days:primary.days.map((d,i)=>({...d,day:pick(d.day,older.days[i].day),night:pick(d.night,older.days[i].night)})),
+  fallbackRun:older.run};
+}
+async function requestWeek(win,signal,models=MODELS){
+ const r=await fetch(weekURL(win,models),{signal,credentials:'omit',cache:'no-store'});
  if(!r.ok)throw Error(r.status===429?'API-kvote (429). Prøv senere.':'Modeldata kunne ikke hentes (HTTP '+r.status+').');
- return parseWeek(await r.json(),win);
+ return parseWeek(await r.json(),win,models,{allowEmpty:true});
+}
+export async function fetchWeek(signal,now=Date.now(),scope='koege'){
+ const win=weekWindow(now,scope),primary=await requestWeek(win,signal),older=fallbackWindow(win);
+ let data=primary;
+ if(older&&needsFallback(primary)){
+  try{const fallback=await requestWeek(older,signal,MODELS.filter(m=>m.id==='IFS'));data=mergeFallback(primary,fallback)}
+  catch(e){if(signal?.aborted)throw e;data={...primary,fallbackWarning:'Reserve-IFS kunne ikke hentes: '+e.message}}
+ }
+ if(data.days.every(d=>!d.day.models.length&&!d.night.models.length))throw Error(data.fallbackWarning||'Ingen komplette prognoseperioder i den valgte kørsel.');
+ return data;
 }
 const fmt=v=>String(Math.round(v)).replace('-','−');
 function span(p){if(!finite(p.low))return '—';const v=n=>'<span class="'+(n<0?'cold':'warm')+'">'+fmt(n)+'</span>';return v(p.low)+' til '+v(p.high)+' °C'}
@@ -116,6 +141,7 @@ function chart(d,range,id){
 const dirNames=['N','NØ','Ø','SØ','S','SV','V','NV'];
 function wind(p){if(!finite(p.wind))return 'Vind —';const dir=finite(p.direction)?dirNames[Math.round(p.direction/45)%8]:'Skiftende';const speed=finite(p.windLow)&&finite(p.windHigh)&&Math.round(p.windLow)!==Math.round(p.windHigh)?fmt(p.windLow)+'–'+fmt(p.windHigh):fmt(p.wind);return (finite(p.direction)?'<span class="week-arrow" style="transform:rotate('+Math.round(p.direction+180)+'deg)" aria-hidden="true">▲</span> ':'')+dir+' '+speed+' m/s'+(finite(p.gust)?' · stød '+fmt(p.gust):'')}
 const caps=s=>s[0].toUpperCase()+s.slice(1);
+function source(p){return p.models.length?p.models.join(' · ')+' · '+runFormat.format(p.run)+'Z':'Ingen'}
 function temp(p){return finite(p.high)&&p.high<0?'cold':finite(p.low)&&p.low>=0?'warm':'mixed'}
 let renderId=0;
 export function renderWeek(container,data){
@@ -124,10 +150,10 @@ export function renderWeek(container,data){
  container.replaceChildren();
  for(const [i,d] of data.days.entries()){
   const when=Date.parse(d.date+'T00:00:00Z'),a=document.createElement('article');a.className='week-card';
-  a.innerHTML='<h3>'+caps(dayName.format(when))+'</h3><span class="week-date">'+dateName.format(when)+'</span>'+icon(d.day.icon)+'<div class="week-temperatures"><div class="week-temp day"><small>DAG</small> <b class="'+temp(d.day)+'">'+span(d.day)+'</b></div>'+chart(d,range,uid+i)+'<div class="week-temp night"><small>NAT</small> <b class="'+temp(d.night)+'">'+span(d.night)+'</b></div></div><div class="week-wind">'+wind(d.day)+'</div><p>'+d.day.summary+'</p><p class="week-night"><strong>Nat:</strong> '+d.night.summary.charAt(0).toLowerCase()+d.night.summary.slice(1)+'</p><div class="week-coverage">Dag: '+(d.day.models.join(' · ')||'Ingen')+'<br>Nat: '+(d.night.models.join(' · ')||'Ingen')+'</div>';
+  a.innerHTML='<h3>'+caps(dayName.format(when))+'</h3><span class="week-date">'+dateName.format(when)+'</span>'+icon(d.day.icon)+'<div class="week-temperatures"><div class="week-temp day"><small>DAG</small> <b class="'+temp(d.day)+'">'+span(d.day)+'</b></div>'+chart(d,range,uid+i)+'<div class="week-temp night"><small>NAT</small> <b class="'+temp(d.night)+'">'+span(d.night)+'</b></div></div><div class="week-wind">'+wind(d.day)+'</div><p>'+d.day.summary+'</p><p class="week-night"><strong>Nat:</strong> '+d.night.summary.charAt(0).toLowerCase()+d.night.summary.slice(1)+'</p><div class="week-coverage">Dag: '+source(d.day)+'<br>Nat: '+source(d.night)+'</div>';
   container.append(a);
  }
- return (data.scope==='dk'?'Danmark · 29 danske landpunkter · ':'Køge · ' )+'Fælles modelstart '+runFormat.format(data.run)+' UTC · '+data.days.filter(d=>d.day.models.length&&d.night.models.length).length+'/7 komplette døgn';
+ return (data.scope==='dk'?'Danmark · 29 danske landpunkter · ':'Køge · ' )+'Primær modelstart '+runFormat.format(data.run)+' UTC'+(Number.isFinite(data.fallbackRun)?' · Reserve IFS '+runFormat.format(data.fallbackRun)+' UTC':'')+' · '+data.days.filter(d=>d.day.models.length&&d.night.models.length).length+'/7 komplette døgn';
 }
 if(typeof document!=='undefined'){
  const $=id=>document.getElementById(id);
@@ -142,7 +168,7 @@ if(typeof document!=='undefined'){
    if(!$('weekPersonal').checked){status('Bekræft privat/ikke-kommerciel brug først.',true);return}
    controller=new AbortController();const timeout=setTimeout(()=>controller?.abort('timeout'),90000);
    $('weekGenerate').disabled=true;$('weekScope').disabled=true;$('weekCancel').hidden=false;
-   try{status('Henter DINI og ECMWF IFS…');const data=await fetchWeek(controller.signal,Date.now(),scope());if(controller.signal.aborted)throw Error('Afbrudt.');const label=renderWeek($('weekCards'),data);last=data;$('weekResult').hidden=false;$('weekEmpty').hidden=true;$('weekRun').textContent=label;status('Udsigten er klar.')}
+   try{status('Henter DINI og ECMWF IFS…');const data=await fetchWeek(controller.signal,Date.now(),scope());if(controller.signal.aborted)throw Error('Afbrudt.');const label=renderWeek($('weekCards'),data);last=data;$('weekResult').hidden=false;$('weekEmpty').hidden=true;$('weekRun').textContent=label;status(data.fallbackWarning||('Udsigten er klar.'+(data.days.some(d=>!d.day.models.length||!d.night.models.length)?' Enkelte perioder mangler stadig modeldata.':'')),!!data.fallbackWarning)}
    catch(e){status((controller.signal.aborted?'Hentning afbrudt.':e.message)+(last?' Forrige udsigt bevares.':''),true)}
    finally{clearTimeout(timeout);controller=null;$('weekGenerate').disabled=false;$('weekScope').disabled=false;$('weekCancel').hidden=true}
   });

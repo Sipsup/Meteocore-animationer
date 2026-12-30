@@ -19,7 +19,7 @@ export function nationalPeriod(data,win,start,end,isNight=false){
  const H=3600000,ix=Array.from({length:(end-start)/H+1},(_,i)=>(start-win.run)/H+i),acc=ix.slice(1);
  const models=['DINI','IFS'],full=(r,k,indices)=>indices.every(i=>finite(r[k][i]));
  // All sample locations must be complete for the same selected model, avoiding mixed spatial patches.
- const model=models.find(m=>data.every(p=>['temperature_2m','cloud_cover','wind_speed_10m','wind_direction_10m'].every(k=>full(p[m],k,ix))&&['precipitation','showers','snowfall','weather_code'].every(k=>full(p[m],k,acc))));
+ const model=models.find(m=>data.every(p=>p[m]&&['temperature_2m','cloud_cover','wind_speed_10m','wind_direction_10m'].every(k=>full(p[m],k,ix))&&['precipitation','showers','snowfall','weather_code'].every(k=>full(p[m],k,acc))));
  if(!model)return {models:[],curve:[],summary:'Utilstrækkelige modeldata for hele landet',icon:'missing'};
  const points=data.map(p=>p[model]);
  const curve=ix.map(i=>{const v=points.map(p=>p.temperature_2m[i]);return {t:win.run+i*H,min:Math.min(...v),max:Math.max(...v),mid:median(v)}});

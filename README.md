@@ -1,4 +1,4 @@
-# MeteoCore Animationer · 0.8
+# MeteoCore Animationer · 0.9
 
 Statisk GitHub Pages-prototype. Ingen Cloudflare, backend, credentials, rendering-workflow eller automatisk polling. Data hentes kun ved brugerklik. Fire visninger: DINI, DINI EPS, Sammenligning og 7 døgn.
 
@@ -36,3 +36,6 @@ Genbrugelig week.js: én manuel Single Runs-forespørgsel for Køge og fire omkr
 Danmark er standard: 29 repræsentative danske landpositionspunkter fra DMI stationsrosteren 29/12/2026, fordelt på otte regioner inkl. Bornholm, kun landstationer (ikke fuld national gitterverifikation). Open-Meteo land-cell selection. En enkelt manuel forespørgsel med to eksplicitte modeller; DINI vælges for hele perioden, kun hvis alle landpunkter har komplet dækning; ellers IFS. Spænd over alle samplede timeværdier, temperaturbånd viser geografisk min/max, ikke ensemble. Vinden vises som interval af punktmedianer, maksimal rapporteret gust. Regionale modeltekster og vejrikoner; sol vises ved byger kun ved tilstrækkelig lav skydækkeandel. Køge bevares separat med tidligere punktmetode.
 
 Solikoner vurderes kun fra skydækket i astronomiske dagtimer, dvs. ikke ud fra mørke morgen-/aftentimer; lokal tåge i landsoversigten kræver mindst to på hinanden følgende prognosetimer ved et landpunkt.
+
+## Nyt i 0.9 · Kort IFS-kørsel
+Bevar nyeste fælles 6-timers modelstart mindst 8 timer gammel (inklusive 06/18 UTC). Ved kort 06/18 UTC IFS og utilstrækkelig dækning hentes højst én ekstra IFS-forespørgsel for foregående 00/12 UTC-kørsel. Kun hele manglende dag-/natperioder erstattes; alle komplette primære DINI/IFS-perioder bevares, ingen blanding af modelstarter inden for perioden. Model og eksakt UTC-start vises separat ved dag og nat. Ingen automatisk polling, ingen retry ved 429. Ved reservefejl vises primære perioder samt konkret fejl. ECMWF køreplan: https://www.ecmwf.int/en/forecasts/datasets/set-i .
