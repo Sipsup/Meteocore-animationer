@@ -168,7 +168,7 @@ if(typeof document!=='undefined'){
    if(!$('weekPersonal').checked){status('Bekræft privat/ikke-kommerciel brug først.',true);return}
    controller=new AbortController();const timeout=setTimeout(()=>controller?.abort('timeout'),90000);
    $('weekGenerate').disabled=true;$('weekScope').disabled=true;$('weekCancel').hidden=false;
-   try{status('Henter DINI og ECMWF IFS…');const data=await fetchWeek(controller.signal,Date.now(),scope());if(controller.signal.aborted)throw Error('Afbrudt.');const label=renderWeek($('weekCards'),data);last=data;$('weekResult').hidden=false;$('weekEmpty').hidden=true;$('weekRun').textContent=label;status(data.fallbackWarning||('Udsigten er klar.'+(data.days.some(d=>!d.day.models.length||!d.night.models.length)?' Enkelte perioder mangler stadig modeldata.':'')),!!data.fallbackWarning)}
+   try{status('Henter DINI og ECMWF IFS…');const data=await fetchWeek(controller.signal,Date.now(),scope());if(controller.signal.aborted)throw Error('Afbrudt.');const label=renderWeek($('weekCards'),data);last=data;$('weekResult').hidden=false;$('weekCards').scrollLeft=0;$('weekEmpty').hidden=true;$('weekRun').textContent=label;status(data.fallbackWarning||('Udsigten er klar.'+(data.days.some(d=>!d.day.models.length||!d.night.models.length)?' Enkelte perioder mangler stadig modeldata.':'')),!!data.fallbackWarning)}
    catch(e){status((controller.signal.aborted?'Hentning afbrudt.':e.message)+(last?' Forrige udsigt bevares.':''),true)}
    finally{clearTimeout(timeout);controller=null;$('weekGenerate').disabled=false;$('weekScope').disabled=false;$('weekCancel').hidden=true}
   });

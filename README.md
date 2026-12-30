@@ -1,4 +1,4 @@
-# MeteoCore Animationer · 0.9
+# MeteoCore Animationer · 0.10
 
 Statisk GitHub Pages-prototype. Ingen Cloudflare, backend, credentials, rendering-workflow eller automatisk polling. Data hentes kun ved brugerklik. Fire visninger: DINI, DINI EPS, Sammenligning og 7 døgn.
 
@@ -39,3 +39,6 @@ Solikoner vurderes kun fra skydækket i astronomiske dagtimer, dvs. ikke ud fra 
 
 ## Nyt i 0.9 · Kort IFS-kørsel
 Bevar nyeste fælles 6-timers modelstart mindst 8 timer gammel (inklusive 06/18 UTC). Ved kort 06/18 UTC IFS og utilstrækkelig dækning hentes højst én ekstra IFS-forespørgsel for foregående 00/12 UTC-kørsel. Kun hele manglende dag-/natperioder erstattes; alle komplette primære DINI/IFS-perioder bevares, ingen blanding af modelstarter inden for perioden. Model og eksakt UTC-start vises separat ved dag og nat. Ingen automatisk polling, ingen retry ved 429. Ved reservefejl vises primære perioder samt konkret fejl. ECMWF køreplan: https://www.ecmwf.int/en/forecasts/datasets/set-i .
+
+## Nyt i 0.10 · Vandret syvdøgnsvisning
+Alle syv kort ligger i én kronologisk række, første dag længst til venstre. På små skærme vandret scroll med let scroll-snap og et synligt tip; på store skærme kan hele rækken ses samtidig. Ny hentning starter til venstre. Ingen ændring af modelvalg, kilder eller API-forbrug.
