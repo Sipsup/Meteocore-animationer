@@ -1,6 +1,6 @@
-# MeteoCore Animationer · 0.6
+# MeteoCore Animationer · 0.7
 
-Statisk GitHub Pages-prototype. Ingen Cloudflare, backend, credentials, rendering-workflow eller automatisk polling. Data hentes kun ved brugerklik. Tre visninger: DINI, DINI EPS og Sammenligning.
+Statisk GitHub Pages-prototype. Ingen Cloudflare, backend, credentials, rendering-workflow eller automatisk polling. Data hentes kun ved brugerklik. Fire visninger: DINI, DINI EPS, Sammenligning og 7 døgn.
 
 ## DINI
 
@@ -28,3 +28,6 @@ Offline tests: `node test-data.mjs` (ingen netværk). Valgfri lokale faktiske te
 ## Nyt i 0.6
 
 Import af punktdatamotorens case.json (MeteoCore PR8): fuldt eller delvist manglende modeller kan kun vises med konsistent eksplicit availability-status, gyldigheder, antal og årsag. Ukendt modelstart vises som ukendt. DINI-referencens eventuelle fravær markeres. Mindst én model skal have data. Eksisterende firemodel-filer og privat live-API bevarer deres gamle kontrol. Native markører og isolerede EPS-tripletter vises uden interpolation. Ingen nye eksterne forespørgsler.
+
+## Nyt i 0.7 · Syvdøgnsudsigt
+Genbrugelig week.js: én manuel Single Runs-forespørgsel for Køge og fire omkringliggende punkter (~20 km). Fælles 6-timers modelstart mindst 8 timer gammel. Syv hele døgn fra i morgen, 06–18 og 18–06 Europe/Copenhagen (DST håndteres via UTC-grænser). Punktdata: DINI prioriteres for hver komplet dag- eller natperiode, ellers ECMWF IFS. Dag/nat min/max af timeværdier, temperaturkurve med varm/kold farve. Vindstød kun fra den valgte model. Ingen udfyldning af huller inden for perioden; modelskift vises. Tekst/ikon er regelbaseret, byger vurderes på de fem punkter (ikke fladedækkende). Ingen automatisk polling. Privat/ikke-kommerciel brug. Kilde og modeldækning på visningen. Test: node test-week.mjs.

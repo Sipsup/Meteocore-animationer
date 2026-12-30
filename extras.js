@@ -2,7 +2,7 @@ import {fetchEPS,createEPSRenderer} from './eps.js?v=5';
 import {fetchComparison,normalizeCase,renderComparison,fillComparisonTable,comparisonWindow,coverageNote} from './compare.js?v=6';
 import {localText,utcText} from './render.js?v=5';
 const $=id=>document.getElementById(id),pick=name=>document.querySelector('input[name="'+name+'"]:checked').value;
-const views={dini:$('diniView'),eps:$('epsView'),compare:$('compareView')};
+const views={dini:$('diniView'),eps:$('epsView'),compare:$('compareView'),week:$('weekView')};
 function status(id,msg,error=false){$(id).textContent=msg;$(id).classList.toggle('error',error)}
 for(const btn of document.querySelectorAll('.mode'))btn.addEventListener('click',()=>{Object.entries(views).forEach(([name,view])=>view.hidden=name!==btn.dataset.view);document.querySelectorAll('.mode').forEach(b=>{b.classList.toggle('active',b===btn);b.setAttribute('aria-pressed',String(b===btn))});stopEPS();window.dispatchEvent(new Event('meteocore:mode'))});
 async function asset(path){const r=await fetch(path+'?v=5');if(!r.ok)throw Error('Kunne ikke indlæse MeteoCore-profil.');return r.json()}
