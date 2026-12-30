@@ -32,3 +32,5 @@ main.wrap:has(#weekView:not([hidden])) .mode-nav,main.wrap:has(#weekView:not([hi
 @media(max-width:420px){.week-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.week-view{padding:10px}.week-card{padding:10px 6px}.mode{font-size:11px}}
 
 .week-temp .warm{color:#d92737}.week-temp .cold{color:#1767e5}
+
+#weekScope{width:100%;font:inherit;color:var(--ink);border:1px solid var(--border);border-radius:8px;padding:10px;background:#f8fbfb;min-height:44px;margin-bottom:12px}

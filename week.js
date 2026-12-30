@@ -2,7 +2,11 @@
 import {MODELS as ALL_MODELS} from './compare.js?v=6';
 const MODELS=ALL_MODELS.filter(m=>['DINI','IFS'].includes(m.id));
 const H=3600000, zone='Europe/Copenhagen';
-const points=[[55.458,12.182],[55.638,12.182],[55.278,12.182],[55.458,12.498],[55.458,11.866]];
+import {DK_POINTS} from './dk-points.js?v=8';
+import {nationalPeriod} from './national-week.js?v=8';
+import {daylight} from './daylight.js?v=8';
+const koegePoints=[[55.458,12.182],[55.638,12.182],[55.278,12.182],[55.458,12.498],[55.458,11.866]];
+const pointsFor=scope=>scope==='dk'?DK_POINTS.map(p=>[p.lat,p.lon]):koegePoints;
 const fields={temperature_2m:['°C',-65,60],cloud_cover:['%',0,100],precipitation:['mm',0,300],showers:['mm',0,300],snowfall:['cm',0,300],wind_speed_10m:['m/s',0,100],wind_direction_10m:['°',0,360],wind_gusts_10m:['m/s',0,150],weather_code:['wmo code',0,99]};
 const local=new Intl.DateTimeFormat('en-CA',{timeZone:zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'});
 const dayName=new Intl.DateTimeFormat('da-DK',{timeZone:'UTC',weekday:'long'});
@@ -12,14 +16,16 @@ const parts=t=>Object.fromEntries(local.formatToParts(t).filter(p=>p.type!=='lit
 const dateKey=t=>{const p=parts(t);return p.year+'-'+p.month+'-'+p.day};
 const addDay=(d,n)=>new Date(Date.parse(d+'T00:00:00Z')+n*24*H).toISOString().slice(0,10);
 function localHour(d,h){const target=Date.parse(d+'T00:00:00Z')+h*H;for(let i=-4;i<=4;i++){let t=target+i*H,p=parts(t);if(dateKey(t)===d&&Number(p.hour)===h)return t}throw Error('Kunne ikke bestemme lokal tid')}
-export function weekWindow(now=Date.now()){
+export function weekWindow(now=Date.now(),scope='koege'){
+ if(!['dk','koege'].includes(scope))throw Error('Ukendt område');
  const run=Math.floor((now-8*H)/(6*H))*6*H;
  const first=addDay(dateKey(now),1);
  const days=Array.from({length:7},(_,i)=>{const date=addDay(first,i);return {date,start:localHour(date,6),evening:localHour(date,18),end:localHour(addDay(date,1),6)}});
- return {run,days,hours:(days[6].end-run)/H+1};
+ return {run,scope,days,hours:(days[6].end-run)/H+1};
 }
 export function weekURL(window){
- const p=new URLSearchParams({latitude:points.map(p=>p[0]).join(','),longitude:points.map(p=>p[1]).join(','),elevation:points.map(()=> 'nan').join(','),cell_selection:'nearest',timezone:'UTC',wind_speed_unit:'ms',hourly:Object.keys(fields).join(','),models:MODELS.map(m=>m.api).join(','),run:new Date(window.run).toISOString().slice(0,16),forecast_hours:String(window.hours)});
+ const points=pointsFor(window.scope);
+ const p=new URLSearchParams({latitude:points.map(p=>p[0]).join(','),longitude:points.map(p=>p[1]).join(','),elevation:points.map(()=> 'nan').join(','),cell_selection:window.scope==='dk'?'land':'nearest',timezone:'UTC',wind_speed_unit:'ms',hourly:Object.keys(fields).join(','),models:MODELS.map(m=>m.api).join(','),run:new Date(window.run).toISOString().slice(0,16),forecast_hours:String(window.hours)});
  return 'https://single-runs-api.open-meteo.com/v1/forecast?'+p;
 }
 const finite=Number.isFinite;
@@ -28,6 +34,7 @@ const sum=a=>a.reduce((s,n)=>s+n,0);
 const indices=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
 const all=(a,ix)=>ix.every(i=>finite(a[i]));
 function normalize(raw,win){
+ const points=pointsFor(win.scope);
  if(!Array.isArray(raw)||raw.length!==points.length)throw Error('Uventet antal modelpunkter.');
  return raw.map((r,j)=>{
   const t=r?.hourly?.time;
@@ -49,7 +56,8 @@ function period(data,win,start,end,isNight=false){
  const vals=(k,i)=>complete.map(m=>point[m][k][i]);
  const curve=ix.map(i=>{const v=vals('temperature_2m',i);return {t:win.run+i*H,min:Math.min(...v),max:Math.max(...v),mid:median(v)}});
  const rain=acc.map(i=>median(vals('precipitation',i))),shower=acc.map(i=>median(vals('showers',i))),snow=acc.map(i=>median(vals('snowfall',i)));
- const cloud=ix.map(i=>median(vals('cloud_cover',i))),wet=rain.filter(v=>v>=.1).length;
+ const skyIx=isNight?ix:ix.filter(i=>daylight(win.run+i*H,koegePoints[0][0],koegePoints[0][1]));
+ const cloud=(skyIx.length?skyIx:ix).map(i=>median(vals('cloud_cover',i))),wet=rain.filter(v=>v>=.1).length;
  const snowModel=complete.some(m=>sum(acc.map(i=>point[m].snowfall[i]))>=.3);
  const fogModel=complete.some(m=>acc.some(i=>[45,48].includes(point[m].weather_code[i])));
  const areaModels=complete.filter(m=>data.every(p=>all(p[m].showers,acc)));
@@ -60,7 +68,7 @@ function period(data,win,start,end,isNight=false){
  let icon=clear>=.65?'sun':clear>=.2?'partly':'cloud',precip='overvejende tørt';
  if(sum(snow)>=.3){precip='sne eller slud';icon='snow'}
  else if(wet>=Math.ceil(acc.length*.5)&&sum(shower)<sum(rain)*.6){precip='perioder med regn';icon='rain'}
- else if(showerModels.length){precip='mulighed for byger';icon='showers'}
+ else if(showerModels.length){precip='mulighed for byger';icon=clear>=.2?'showers-sun':'showers-cloud'}
  else if(wet){precip='lidt regn';icon='rain'}
  else if(snowModel){precip='mulighed for sne eller slud';icon='snow'}
  else if(rainModels.length){precip='mulighed for regn';icon='rain'}
@@ -74,12 +82,13 @@ function period(data,win,start,end,isNight=false){
 }
 export function parseWeek(raw,win){
  const data=normalize(raw,win);
- const days=win.days.map(d=>({...d,day:period(data,win,d.start,d.evening),night:period(data,win,d.evening,d.end,true)}));
+ const summarize=win.scope==='dk'?nationalPeriod:period;
+ const days=win.days.map(d=>({...d,day:summarize(data,win,d.start,d.evening),night:summarize(data,win,d.evening,d.end,true)}));
  if(days.every(d=>!d.day.models.length&&!d.night.models.length))throw Error('Ingen komplette prognoseperioder i den valgte kørsel.');
- return {run:win.run,days};
+ return {run:win.run,scope:win.scope,days};
 }
-export async function fetchWeek(signal,now=Date.now()){
- const win=weekWindow(now),r=await fetch(weekURL(win),{signal,credentials:'omit',cache:'no-store'});
+export async function fetchWeek(signal,now=Date.now(),scope='koege'){
+ const win=weekWindow(now,scope),r=await fetch(weekURL(win),{signal,credentials:'omit',cache:'no-store'});
  if(!r.ok)throw Error(r.status===429?'API-kvote (429). Prøv senere.':'Modeldata kunne ikke hentes (HTTP '+r.status+').');
  return parseWeek(await r.json(),win);
 }
@@ -90,7 +99,8 @@ function icon(type){
  const cloud='<path d="M18 42a10 10 0 0 1-1-20 15 15 0 0 1 28-2 12 12 0 0 1 0 22Z" fill="#eef2f4" stroke="#92a1aa" stroke-width="2.8" stroke-linejoin="round"/>';
  const drops='<path d="M23 47l-3 7M34 47l-3 7M45 47l-3 7" stroke="#1297de" stroke-width="3" stroke-linecap="round"/>';
  const snow='<g stroke="#72b9d6" stroke-width="2.5"><path d="M24 45v12m-5-9 10 6m0-6-10 6M43 45v12m-5-9 10 6m0-6-10 6"/></g>';
- const body=type==='sun'?sun:type==='partly'?sun+cloud:type==='showers'?sun+cloud+drops:type==='rain'?cloud+drops:type==='snow'?cloud+snow:type==='fog'?'<path d="M18 19h30M10 27h39M18 35h34M11 43h32" stroke="#9ca7ac" stroke-width="3.3" stroke-linecap="round"/>':type==='cloud'?cloud:'<text x="32" y="35" text-anchor="middle" fill="#8798a0" font-size="24">?</text>';
+ const showerDrops='<path d="M24 49l-2 5M41 47l-2 5" stroke="#1297de" stroke-width="3.4" stroke-linecap="round"/>';
+ const body=type==='sun'?sun:type==='partly'?sun+cloud:type==='showers-sun'?sun+cloud+showerDrops:type==='showers-cloud'?cloud+showerDrops:type==='rain'?cloud+drops:type==='snow'?cloud+snow:type==='fog'?'<path d="M18 19h30M10 27h39M18 35h34M11 43h32" stroke="#9ca7ac" stroke-width="3.3" stroke-linecap="round"/>':type==='cloud'?cloud:'<text x="32" y="35" text-anchor="middle" fill="#8798a0" font-size="24">?</text>';
  return '<svg class="week-icon" viewBox="0 0 64 64" aria-hidden="true">'+body+'</svg>';
 }
 function chart(d,range,id){
@@ -104,7 +114,7 @@ function chart(d,range,id){
  return '<svg class="week-chart" viewBox="0 0 '+W+' '+HEIGHT+'" role="img" aria-label="Temperaturkurve og stiplet nulgradslinje">'+body+'</svg>';
 }
 const dirNames=['N','NØ','Ø','SØ','S','SV','V','NV'];
-function wind(p){if(!finite(p.wind))return 'Vind —';const dir=finite(p.direction)?dirNames[Math.round(p.direction/45)%8]:'Skiftende';return (finite(p.direction)?'<span class="week-arrow" style="transform:rotate('+Math.round(p.direction+180)+'deg)" aria-hidden="true">▲</span> ':'')+dir+' '+fmt(p.wind)+' m/s'+(finite(p.gust)?' · stød '+fmt(p.gust):'')}
+function wind(p){if(!finite(p.wind))return 'Vind —';const dir=finite(p.direction)?dirNames[Math.round(p.direction/45)%8]:'Skiftende';const speed=finite(p.windLow)&&finite(p.windHigh)&&Math.round(p.windLow)!==Math.round(p.windHigh)?fmt(p.windLow)+'–'+fmt(p.windHigh):fmt(p.wind);return (finite(p.direction)?'<span class="week-arrow" style="transform:rotate('+Math.round(p.direction+180)+'deg)" aria-hidden="true">▲</span> ':'')+dir+' '+speed+' m/s'+(finite(p.gust)?' · stød '+fmt(p.gust):'')}
 const caps=s=>s[0].toUpperCase()+s.slice(1);
 function temp(p){return finite(p.high)&&p.high<0?'cold':finite(p.low)&&p.low>=0?'warm':'mixed'}
 let renderId=0;
@@ -117,21 +127,24 @@ export function renderWeek(container,data){
   a.innerHTML='<h3>'+caps(dayName.format(when))+'</h3><span class="week-date">'+dateName.format(when)+'</span>'+icon(d.day.icon)+'<div class="week-temperatures"><div class="week-temp day"><small>DAG</small> <b class="'+temp(d.day)+'">'+span(d.day)+'</b></div>'+chart(d,range,uid+i)+'<div class="week-temp night"><small>NAT</small> <b class="'+temp(d.night)+'">'+span(d.night)+'</b></div></div><div class="week-wind">'+wind(d.day)+'</div><p>'+d.day.summary+'</p><p class="week-night"><strong>Nat:</strong> '+d.night.summary.charAt(0).toLowerCase()+d.night.summary.slice(1)+'</p><div class="week-coverage">Dag: '+(d.day.models.join(' · ')||'Ingen')+'<br>Nat: '+(d.night.models.join(' · ')||'Ingen')+'</div>';
   container.append(a);
  }
- return 'Fælles modelstart '+runFormat.format(data.run)+' UTC · '+data.days.filter(d=>d.day.models.length&&d.night.models.length).length+'/7 komplette døgn';
+ return (data.scope==='dk'?'Danmark · 29 danske landpunkter · ':'Køge · ' )+'Fælles modelstart '+runFormat.format(data.run)+' UTC · '+data.days.filter(d=>d.day.models.length&&d.night.models.length).length+'/7 komplette døgn';
 }
 if(typeof document!=='undefined'){
  const $=id=>document.getElementById(id);
  if($('weekGenerate')){
   let controller=null,last=null;
+  const scope=()=> $('weekScope').value;
+  function updateScope(){const dk=scope()==='dk';$('weekHeading').textContent=dk?'7 døgn · Danmark':'7 døgn · Køge';$('weekScopeInfo').textContent=dk?'Danmark: 29 landpunkter, inklusive Bornholm. Spændet er fra punkterne, ikke hele modelgitteret.':'Køge: modelpunkt ved byen og fire ekstra punkter til bygevurdering.';$('weekResult').hidden=true;$('weekEmpty').hidden=false;last=null;status('Klar. Hent udsigten for det valgte område.');}
+  $('weekScope').addEventListener('change',updateScope);
   const status=(s,error=false)=>{$('weekStatus').textContent=s;$('weekStatus').classList.toggle('error',error)};
   $('weekGenerate').addEventListener('click',async()=>{
    if(controller)return;
    if(!$('weekPersonal').checked){status('Bekræft privat/ikke-kommerciel brug først.',true);return}
    controller=new AbortController();const timeout=setTimeout(()=>controller?.abort('timeout'),90000);
-   $('weekGenerate').disabled=true;$('weekCancel').hidden=false;
-   try{status('Henter DINI og ECMWF IFS…');const data=await fetchWeek(controller.signal);if(controller.signal.aborted)throw Error('Afbrudt.');const label=renderWeek($('weekCards'),data);last=data;$('weekResult').hidden=false;$('weekEmpty').hidden=true;$('weekRun').textContent=label;status('Udsigten er klar.')}
+   $('weekGenerate').disabled=true;$('weekScope').disabled=true;$('weekCancel').hidden=false;
+   try{status('Henter DINI og ECMWF IFS…');const data=await fetchWeek(controller.signal,Date.now(),scope());if(controller.signal.aborted)throw Error('Afbrudt.');const label=renderWeek($('weekCards'),data);last=data;$('weekResult').hidden=false;$('weekEmpty').hidden=true;$('weekRun').textContent=label;status('Udsigten er klar.')}
    catch(e){status((controller.signal.aborted?'Hentning afbrudt.':e.message)+(last?' Forrige udsigt bevares.':''),true)}
-   finally{clearTimeout(timeout);controller=null;$('weekGenerate').disabled=false;$('weekCancel').hidden=true}
+   finally{clearTimeout(timeout);controller=null;$('weekGenerate').disabled=false;$('weekScope').disabled=false;$('weekCancel').hidden=true}
   });
   $('weekCancel').addEventListener('click',()=>controller?.abort('user'));
  }

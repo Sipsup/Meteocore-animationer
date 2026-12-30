@@ -1,4 +1,4 @@
-# MeteoCore Animationer · 0.7
+# MeteoCore Animationer · 0.8
 
 Statisk GitHub Pages-prototype. Ingen Cloudflare, backend, credentials, rendering-workflow eller automatisk polling. Data hentes kun ved brugerklik. Fire visninger: DINI, DINI EPS, Sammenligning og 7 døgn.
 
@@ -31,3 +31,8 @@ Import af punktdatamotorens case.json (MeteoCore PR8): fuldt eller delvist mangl
 
 ## Nyt i 0.7 · Syvdøgnsudsigt
 Genbrugelig week.js: én manuel Single Runs-forespørgsel for Køge og fire omkringliggende punkter (~20 km). Fælles 6-timers modelstart mindst 8 timer gammel. Syv hele døgn fra i morgen, 06–18 og 18–06 Europe/Copenhagen (DST håndteres via UTC-grænser). Punktdata: DINI prioriteres for hver komplet dag- eller natperiode, ellers ECMWF IFS. Dag/nat min/max af timeværdier, temperaturkurve med varm/kold farve. Vindstød kun fra den valgte model. Ingen udfyldning af huller inden for perioden; modelskift vises. Tekst/ikon er regelbaseret, byger vurderes på de fem punkter (ikke fladedækkende). Ingen automatisk polling. Privat/ikke-kommerciel brug. Kilde og modeldækning på visningen. Test: node test-week.mjs.
+
+## Nyt i 0.8 · Danmark og Køge
+Danmark er standard: 29 repræsentative danske landpositionspunkter fra DMI stationsrosteren 29/12/2026, fordelt på otte regioner inkl. Bornholm, kun landstationer (ikke fuld national gitterverifikation). Open-Meteo land-cell selection. En enkelt manuel forespørgsel med to eksplicitte modeller; DINI vælges for hele perioden, kun hvis alle landpunkter har komplet dækning; ellers IFS. Spænd over alle samplede timeværdier, temperaturbånd viser geografisk min/max, ikke ensemble. Vinden vises som interval af punktmedianer, maksimal rapporteret gust. Regionale modeltekster og vejrikoner; sol vises ved byger kun ved tilstrækkelig lav skydækkeandel. Køge bevares separat med tidligere punktmetode.
+
+Solikoner vurderes kun fra skydækket i astronomiske dagtimer, dvs. ikke ud fra mørke morgen-/aftentimer; lokal tåge i landsoversigten kræver mindst to på hinanden følgende prognosetimer ved et landpunkt.
